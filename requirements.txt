@@ -4,5 +4,5 @@ joblib
 mlflow
 fastapi
 uvicorn
-pytest
 httpx
+pytest==8.3.5
