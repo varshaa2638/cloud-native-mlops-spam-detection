@@ -1,0 +1,4 @@
+timestamp,message,label
+2026-12-05T20:01:01.285530,"Congratulations! You won a free prize, click now",spam
+2026-12-05T22:47:07.805492,"Congratulations! You won a free prize, click now",spam
+2026-12-05T22:47:33.295204,Are we meeting at 5 pm?,ham
