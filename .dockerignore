@@ -1,0 +1,6 @@
+venv/
+mlruns/
+__pycache__/
+.git/
+tests/
+data/
