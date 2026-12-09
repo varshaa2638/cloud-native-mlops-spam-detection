@@ -15,7 +15,7 @@ def temp_incoming_file(tmp_path, monkeypatch):
 def test_health():
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "broken"}
+    assert response.json() == {"status": "ok"}  # change to broken to test failure
 
 
 def test_spam_message():
