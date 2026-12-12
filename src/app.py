@@ -5,8 +5,10 @@ from datetime import datetime
 import joblib
 from fastapi import FastAPI
 from pydantic import BaseModel
+from prometheus_fastapi_instrumentator import Instrumentator
 
 app = FastAPI(title="Spam Detection API")
+Instrumentator().instrument(app).expose(app)
 
 # load the trained model once, when the app starts
 model = joblib.load("model.joblib")
