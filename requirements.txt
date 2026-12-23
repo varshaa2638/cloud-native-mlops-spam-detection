@@ -7,3 +7,5 @@ uvicorn
 httpx
 pytest==8.3.5
 prometheus-fastapi-instrumentator
+evidently==0.7.23
+pandas<3.0.0
