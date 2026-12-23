@@ -1,0 +1,91 @@
+name: Retrain
+
+on:
+  workflow_dispatch:
+    inputs:
+      simulate_drift:
+        description: "Add fake drifted messages (demo)"
+        type: boolean
+        default: true
+  schedule:
+    - cron: "0 3 * * 1"   # every Monday, 03:00 UTC
+
+jobs:
+  retrain:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install requirements
+        run: pip install -r requirements.txt
+
+      - name: Simulate drifted data (demo only)
+        if: github.event_name == 'workflow_dispatch' && inputs.simulate_drift
+        run: python src/simulate_drift.py
+
+      - name: Check for data drift
+        id: drift
+        run: |
+          set +e
+          python src/drift_check.py
+          code=$?
+          if [ $code -eq 10 ]; then
+            echo "drift=true" >> $GITHUB_OUTPUT
+          elif [ $code -eq 0 ]; then
+            echo "drift=false" >> $GITHUB_OUTPUT
+          else
+            exit $code
+          fi
+
+      - name: Save drift report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: drift-report
+          path: reports/drift_report.html
+          if-no-files-found: ignore
+
+      - name: Retrain the model
+        if: steps.drift.outputs.drift == 'true'
+        run: python src/retrain.py
+
+      - name: Commit the new model
+        id: commit
+        if: steps.drift.outputs.drift == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add model.joblib
+          if git diff --cached --quiet; then
+            echo "changed=false" >> $GITHUB_OUTPUT
+          else
+            git commit -m "Retrain model after data drift"
+            git push
+            echo "changed=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Log in to GitHub Container Registry
+        if: steps.commit.outputs.changed == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the new image
+        if: steps.commit.outputs.changed == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/spam-api:latest
